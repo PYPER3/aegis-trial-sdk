@@ -6,7 +6,7 @@ build-backend = "setuptools.build_meta"
 name = "aegis-trial-sdk"
 version = "0.1.1"
 description = "Local, detection-only AEGIS Trial SDK"
-requires-python = ">=3.11,<3.12"
+requires-python = ">=3.11,<3.14"
 readme = "README.md"
 license = "Apache-2.0"
 authors = [{name = "Arca Futura"}]
@@ -14,7 +14,7 @@ classifiers = ["Programming Language :: Python :: 3"]
 
 [project.optional-dependencies]
 pytorch = ["torch>=2"]
-transformers = ["transformers>=4.40"]
+transformers = ["torch>=2", "transformers>=4.40", "accelerate>=0.28"]
 
 [project.scripts]
 aegis-demo = "aegis.demo:main"

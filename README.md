@@ -4,6 +4,8 @@ AEGIS Trial SDK is the public local integration layer for a separately supplied
 compatible AEGIS Trial Core wheel. It is detection-only: it observes local model
 state, returns local events, and does not change a training run.
 
+See the [framework compatibility matrix](supported-platforms.md) and [integration examples](examples/frameworks.md).
+
 ## Initial Trial platform
 
 The initial live Trial release requires Linux x86_64 and CPython 3.11. The supplied
