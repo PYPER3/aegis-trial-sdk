@@ -53,19 +53,30 @@ can affect what the detector observes.
 
 ## Install
 
-In your Linux CPython 3.11 environment, verify the separately supplied Core
-wheel against the SHA-256 value in your trial delivery before installing it.
+The public SDK supports CPython 3.11, 3.12 and 3.13. Live monitoring
+currently requires Linux x86_64, CPython 3.11 and the separately supplied
+qualified Core wheel.
+
+To run a live Trial, use the commands below in your training environment.
+Replace the wheel path and SHA-256 with the values from your trial delivery.
+The checksum must match before the Core is installed.
 
 ```bash
-CORE_WHEEL=/path/to/aegis_trial_core-0.1.2-cp311-cp311-linux_x86_64.whl
-echo "<supplied-sha256>  $CORE_WHEEL" | sha256sum --check -
-python3.11 -m pip install "$CORE_WHEEL"
-python3.11 -m pip install aegis-trial-sdk
+(
+  set -eu
+  CORE_WHEEL="/path/to/aegis_trial_core-0.1.2-cp311-cp311-linux_x86_64.whl"
+  CORE_SHA256="replace-with-supplied-sha256"
+  printf '%s  %s\n' "$CORE_SHA256" "$CORE_WHEEL" | sha256sum --check -
+  python3.11 -m pip install "$CORE_WHEEL"
+  python3.11 -m pip install aegis-trial-sdk
+)
 ```
 
-For a source checkout, replace the SDK install command with
-`python3.11 -m pip install .`. The public SDK does not bundle or install the
-Core. Constructing `AegisMonitor` without a compatible Core raises a local error.
+For SDK-only installation, use `python -m pip install aegis-trial-sdk` with
+a supported Python version. For a source checkout, run `python -m pip install .`
+from the SDK repository. The public SDK does not bundle or install the Core.
+Constructing `AegisMonitor` without a compatible Core raises a local error.
+
 
 ## Monitor a training update
 
