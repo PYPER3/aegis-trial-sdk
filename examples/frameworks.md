@@ -29,6 +29,11 @@ For a source checkout, install the optional dependencies with
 `python -m pip install ".[transformers]"`. The adapter uses the starting
 `global_step` as the event ID and includes the completion counter in
 `metrics.trainer_step`. The callback does not receive a per-update loss.
+It finalizes and optionally logs an event, but a fresh Trial Core 0.1.2 monitor
+cannot confirm a detection without the loss history. Use an explicit training
+loop that supplies the update loss to `end_step` when you need confirmed
+detections. The callback returns Trainer control and does not expose the event
+directly. Set `log_path` to inspect its state in the local JSONL log.
 Disable automatic batch-size retries for monitored runs. After an interrupted
 run, construct a fresh monitor with a new log path before resuming.
 

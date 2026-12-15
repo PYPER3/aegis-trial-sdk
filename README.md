@@ -1,36 +1,48 @@
 # AEGIS Trial SDK
 
-AEGIS is a closed-loop pre-training module for AI models.  AEGIS acts by detecting 
-undesirable instability, and can be licensed with a fully user-controllable intervention policy.
+AEGIS monitors model training for patterns of activation instability. It reports
+when the detector identifies an unusual pattern, so you can review the event
+alongside the loss and other metrics from your training run.
 
-When the qualified detection logic identifies an unusual pattern, AEGIS records the event along with
-loss and other metrics. 
+The Trial SDK connects your PyTorch training loop to a separately supplied
+AEGIS Trial Core. Monitoring runs locally and returns an event for each
+monitored optimizer update. The Trial is detection-only. Your code controls the
+optimizer, learning rate, checkpoints and any response to an event. AEGIS can
+also be licensed with a user-controlled intervention policy for closed-loop
+operation.
 
-The Trial SDK connects your training loop to a separately supplied AEGIS Trial
-Core. The Trial runs locally and returns a detection event for each monitored
-update. Your training code remains in control of the optimizer, learning rate,
-checkpoints and any response to an event. A detection is a signal for review.
-It does not establish the cause of an anomaly or guarantee that training will
-fail.
+A detection is a signal for review. It does not establish the cause of an
+anomaly or guarantee that training will fail.
 
 ## How it works
 
 1. Attach an `AegisMonitor` to the model you train.
-2. Begin observation before the training forwards for an optimizer update.
-3. Run your usual backward pass and optimizer step.
-4. End observation to receive an `AegisEvent` and optionally log it locally.
+2. Call `begin_step` once before the first training forward for an optimizer update.
+3. Run all forward and backward passes for that update, then your optimizer step.
+4. Call `end_step` once to receive an `AegisEvent` and optionally log it locally.
 
-When using gradient accumulation, set `expected_microbatches` to the number of
-training forwards per optimizer update. The monitor raises an error if the
-capture count differs. The Core combines the configured observations for the
-update before producing the event.
+With gradient accumulation, keep the same observation open across the entire
+accumulation window. Set `expected_microbatches` to the number of training
+forwards per optimizer update. The monitor raises an error if the capture count
+differs. The Core combines the observations for the update before producing the
+event. Pass a scalar loss representing the whole update to `end_step`, such as
+the mean of the microbatch losses or the token-weighted mean if their sizes
+differ. Use the same loss definition throughout the run.
 
 ## Platform and framework support
 
-The public SDK can be installed with CPython 3.11, 3.12 or 3.13. Live detection
-in the initial Trial requires the separately supplied, qualified Linux x86_64
-Core wheel for CPython 3.11. Installing the SDK alone does not enable detection.
-Use the Core hash and configuration supplied with your trial materials.
+**Live detection in the initial Trial requires Linux x86_64 and CPython 3.11**
+with the separately supplied qualified Core wheel. The public SDK can also be
+installed with CPython 3.12 or 3.13. Installing the SDK alone does not enable
+live detection on those versions.
+
+Qualified means the Core release was evaluated for the trial configuration
+identified in the delivery materials. Verify the wheel against its supplied
+SHA-256 and release receipt before installation. The Core
+contains the detector settings, so there is no configuration file or hash
+argument to pass to `AegisMonitor`. Set `expected_microbatches` to match your
+training loop and use the model, precision and runtime specified in the trial
+materials.
 
 The SDK includes a PyTorch loop interface, a Hugging Face Trainer callback and
 a helper for gathering rank-local events. The [framework compatibility
@@ -45,8 +57,9 @@ In your Linux CPython 3.11 environment, verify the separately supplied Core
 wheel against the SHA-256 value in your trial delivery before installing it.
 
 ```bash
-echo "<supplied-sha256>  aegis_trial_core-0.1.2-cp311-cp311-linux_x86_64.whl" | sha256sum --check -
-python3.11 -m pip install /path/to/aegis_trial_core-0.1.2-cp311-cp311-linux_x86_64.whl
+CORE_WHEEL=/path/to/aegis_trial_core-0.1.2-cp311-cp311-linux_x86_64.whl
+echo "<supplied-sha256>  $CORE_WHEEL" | sha256sum --check -
+python3.11 -m pip install "$CORE_WHEEL"
 python3.11 -m pip install aegis-trial-sdk
 ```
 
@@ -82,7 +95,12 @@ check whether the detector marked that update. Confidence may be `None`.
 The recommendation is informational and does not execute an intervention.
 
 For Hugging Face Trainer, register `aegis.integrations.AegisCallback` with
-your monitor. The callback does not receive per-update loss. For DDP,
+your monitor. The callback finalizes an event and can log its state through
+`log_path`, but it does not supply per-update loss. A fresh Trial Core 0.1.2
+monitor using this callback alone cannot build the loss history needed to
+confirm a detection, so `detected` remains false. For live confirmation, use
+an explicit training loop that passes the update loss to `end_step`.
+For DDP,
 `aegis.integrations.gather_events` collects each worker's event on rank zero.
 See the [framework examples](examples/frameworks.md) and
 [DDP example](examples/ddp_integration.py) for step boundaries and limitations.
