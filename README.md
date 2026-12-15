@@ -1,10 +1,10 @@
 # AEGIS Trial SDK
 
-AEGIS aims to flag potential training instability by observing how a model's
-internal activations change across training updates. When the qualified
-detector identifies an unusual pattern, you can record the event alongside
-loss and other metrics. For example, you can inspect the loss and gradient
-trends around a flagged update to investigate what happened during the run.
+AEGIS is a closed-loop pre-training module for AI models.  AEGIS acts by detecting 
+undesirable instability, and can be licensed with a fully user-controllable intervention policy.
+
+When the qualified detection logic identifies an unusual pattern, AEGIS records the event along with
+loss and other metrics. 
 
 The Trial SDK connects your training loop to a separately supplied AEGIS Trial
 Core. The Trial runs locally and returns a detection event for each monitored
